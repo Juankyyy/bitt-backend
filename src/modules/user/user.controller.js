@@ -69,8 +69,14 @@ export class UserController {
       const user = await UserService.login({ input, password });
 
       const token = jwt.sign(
-        { id: user._id, username: `@${user.username}`, email: user.email },
-        process.env.JWT_SECRET
+        {
+          id: user._id,
+          username: user.username,
+          name: user.name,
+          avatar: user.avatar,
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
       );
 
       res
@@ -111,6 +117,25 @@ export class UserController {
         .json({ message: "Usuario actualizado", user: updatedUser });
     } catch (err) {
       return res.status(400).json({ message: err.message });
+    }
+  }
+
+  static async me(req, res) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "No autorizado" });
+      }
+
+      return res.json({
+        user: {
+          id: req.user.id,
+          username: req.user.username,
+          name: req.user.name,
+          avatar: req.user.avatar,
+        },
+      });
+    } catch {
+      return res.status(500).json({ message: "Error interno en el servidor" });
     }
   }
 }
